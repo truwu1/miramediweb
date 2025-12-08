@@ -1,9 +1,8 @@
-
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Send, ArrowUpRight, ArrowRight, Loader2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { SiteConfig } from '../types';
-import { supabase } from '../lib/supabase';
+import { supabase } from '../integrations/supabase/client'; // Updated import path
 
 interface ContactProps {
   config: SiteConfig['contact'];

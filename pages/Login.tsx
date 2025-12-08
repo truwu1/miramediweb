@@ -1,6 +1,5 @@
-
 import React, { useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { supabase } from '../integrations/supabase/client'; // Updated import path
 import { useNavigate } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { Lock, Loader2, Info } from 'lucide-react';

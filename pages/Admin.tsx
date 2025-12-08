@@ -1,9 +1,8 @@
-
 import React, { useState } from 'react';
 import { Project, ProjectCategory, ShopItem, TeamMember, SiteConfig, SocialFormResponse, FormQuestion, QuestionType } from '../types';
 import { Plus, Trash2, LayoutDashboard, Video, ShoppingBag, Home, FileText, Settings, Edit, X, Image as ImageIcon, ToggleLeft, ToggleRight, Download, MessageSquare, Save, ChevronDown, ChevronUp, GripVertical, AlertCircle, Upload, Loader2, LogOut, Play } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { supabase, uploadFile } from '../lib/supabase';
+import { supabase, uploadFile } from '../integrations/supabase/client'; // Updated import path
 
 interface AdminProps {
   projects: Project[];
@@ -32,7 +31,7 @@ export const Admin: React.FC<AdminProps> = ({
   const [contentSection, setContentSection] = useState<ContentSection>('general');
   const [socialSubTab, setSocialSubTab] = useState<'responses' | 'builder'>('responses');
   const [isUploading, setIsUploading] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saved'>('idle');
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   
   // --- STATE FOR EDITORS ---
   // Projects
@@ -64,31 +63,46 @@ export const Admin: React.FC<AdminProps> = ({
   };
 
   // Generic Config Updater
-  const updateConfig = (section: keyof SiteConfig, key: string, value: any) => {
-    setSiteConfig(prev => ({
-        ...prev,
+  const updateConfig = async (section: keyof SiteConfig, key: string, value: any) => {
+    setSaveStatus('saving');
+    const updatedConfig = {
+        ...siteConfig,
         [section]: {
-            ...prev[section],
+            ...siteConfig[section],
             [key]: value
         }
-    }));
-    // In a real app, you would verify this saves to DB/Supabase here
-    triggerSaveAnimation();
+    };
+    setSiteConfig(updatedConfig);
+
+    const { error } = await supabase.from('site_config').update({ config_data: updatedConfig }).eq('id', 'site_settings');
+    if (error) {
+        console.error('Error saving site config:', error);
+        setSaveStatus('error');
+    } else {
+        setSaveStatus('saved');
+        setTimeout(() => setSaveStatus('idle'), 2000);
+    }
   };
 
-  const updateDeepConfig = (section: keyof SiteConfig, subSection: string, index: number, key: string, value: any) => {
-      // Helper for nested arrays (like social form questions)
-      setSiteConfig(prev => {
-          const newSection = { ...prev[section] } as any;
-          newSection[subSection][index][key] = value;
-          return { ...prev, [section]: newSection };
-      });
-      triggerSaveAnimation();
-  };
+  const updateDeepConfig = async (section: keyof SiteConfig, subSection: string, index: number, key: string, value: any) => {
+      setSaveStatus('saving');
+      const newSection = { ...siteConfig[section] } as any;
+      newSection[subSection][index][key] = value;
+      
+      const updatedConfig = {
+          ...siteConfig,
+          [section]: newSection
+      };
+      setSiteConfig(updatedConfig);
 
-  const triggerSaveAnimation = () => {
-      setSaveStatus('saved');
-      setTimeout(() => setSaveStatus('idle'), 2000);
+      const { error } = await supabase.from('site_config').update({ config_data: updatedConfig }).eq('id', 'site_settings');
+      if (error) {
+          console.error('Error saving site config:', error);
+          setSaveStatus('error');
+      } else {
+          setSaveStatus('saved');
+          setTimeout(() => setSaveStatus('idle'), 2000);
+      }
   };
 
   // CSV Export
@@ -122,31 +136,44 @@ export const Admin: React.FC<AdminProps> = ({
   };
 
   // --- CRUD LOGIC (Condensed for brevity, similar to previous) ---
-  // (Assuming handleAddProject, handleDeleteProject, handleAddProduct, etc. are largely same logic 
-  // but moved inside the render blocks or kept here)
   
   const handleAddProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProject.title || !newProject.imageUrl) return;
+    setSaveStatus('saving');
     const galleryUrls = galleryInput.split('\n').map(u => u.trim()).filter(u => u !== '');
     const projectData = {
         title: newProject.title!,
         category: newProject.category as ProjectCategory,
-        imageUrl: newProject.imageUrl!,
-        videoUrl: newProject.videoUrl, 
-        galleryUrls: galleryUrls.length > 0 ? galleryUrls : undefined,
+        image_url: newProject.imageUrl!, // Changed to image_url for DB
+        video_url: newProject.videoUrl, // Changed to video_url for DB
+        gallery_urls: galleryUrls.length > 0 ? galleryUrls : undefined, // Changed to gallery_urls for DB
         description: newProject.description || '',
         client: newProject.client,
         year: newProject.year || '2025',
     };
 
     if (editingProjectId) {
-        setProjects(projects.map(p => p.id === editingProjectId ? { ...p, ...projectData, id: editingProjectId } as Project : p));
-        await supabase.from('projects').update(projectData).eq('id', editingProjectId);
-        setEditingProjectId(null);
+        const { error } = await supabase.from('projects').update(projectData).eq('id', editingProjectId);
+        if (error) {
+            console.error('Error updating project:', error);
+            setSaveStatus('error');
+        } else {
+            setProjects(projects.map(p => p.id === editingProjectId ? { ...p, ...projectData, id: editingProjectId, imageUrl: projectData.image_url, videoUrl: projectData.video_url, galleryUrls: projectData.gallery_urls } as Project : p));
+            setEditingProjectId(null);
+            setSaveStatus('saved');
+            setTimeout(() => setSaveStatus('idle'), 2000);
+        }
     } else {
-        const { data } = await supabase.from('projects').insert(projectData).select();
-        if (data) setProjects([{ id: data[0].id, ...projectData }, ...projects]);
+        const { data, error } = await supabase.from('projects').insert({ ...projectData, created_at: new Date().toISOString() }).select();
+        if (error) {
+            console.error('Error adding project:', error);
+            setSaveStatus('error');
+        } else if (data) {
+            setProjects([{ id: data[0].id, ...projectData, imageUrl: projectData.image_url, videoUrl: projectData.video_url, galleryUrls: projectData.gallery_urls } as Project, ...projects]);
+            setSaveStatus('saved');
+            setTimeout(() => setSaveStatus('idle'), 2000);
+        }
     }
     setNewProject({ category: ProjectCategory.VIDEOCLIPS });
     setGalleryInput("");
@@ -154,32 +181,55 @@ export const Admin: React.FC<AdminProps> = ({
 
   const handleDeleteProject = async (id: string) => {
       if(window.confirm('¿Borrar proyecto?')) {
-          setProjects(projects.filter(p => p.id !== id));
-          await supabase.from('projects').delete().eq('id', id);
+          setSaveStatus('saving');
+          const { error } = await supabase.from('projects').delete().eq('id', id);
+          if (error) {
+              console.error('Error deleting project:', error);
+              setSaveStatus('error');
+          } else {
+              setProjects(projects.filter(p => p.id !== id));
+              setSaveStatus('saved');
+              setTimeout(() => setSaveStatus('idle'), 2000);
+          }
       }
   };
 
   const handleAddProduct = async (e: React.FormEvent) => {
       e.preventDefault();
       if (!newProduct.title || !newProduct.price) return;
+      setSaveStatus('saving');
       const galleryUrls = productGalleryInput.split('\n').map(u => u.trim()).filter(u => u !== '');
       const productData = {
           title: newProduct.title!,
           price: parseFloat(newProduct.price as any),
           type: newProduct.type as any,
-          imageUrl: newProduct.imageUrl || '',
+          image_url: newProduct.imageUrl || '', // Changed to image_url for DB
           description: newProduct.description,
-          videoUrl: newProduct.videoUrl,
-          galleryUrls: galleryUrls.length > 0 ? galleryUrls : undefined,
+          video_url: newProduct.videoUrl, // Changed to video_url for DB
+          gallery_urls: galleryUrls.length > 0 ? galleryUrls : undefined, // Changed to gallery_urls for DB
       };
 
       if (editingProductId) {
-          setProducts(products.map(p => p.id === editingProductId ? { ...p, ...productData, id: editingProductId } as ShopItem : p));
-          await supabase.from('products').update(productData).eq('id', editingProductId);
-          setEditingProductId(null);
+          const { error } = await supabase.from('products').update(productData).eq('id', editingProductId);
+          if (error) {
+              console.error('Error updating product:', error);
+              setSaveStatus('error');
+          } else {
+              setProducts(products.map(p => p.id === editingProductId ? { ...p, ...productData, id: editingProductId, imageUrl: productData.image_url, videoUrl: productData.video_url, galleryUrls: productData.gallery_urls } as ShopItem : p));
+              setEditingProductId(null);
+              setSaveStatus('saved');
+              setTimeout(() => setSaveStatus('idle'), 2000);
+          }
       } else {
-          const { data } = await supabase.from('products').insert(productData).select();
-          if (data) setProducts([{ id: data[0].id, ...productData }, ...products]);
+          const { data, error } = await supabase.from('products').insert({ ...productData, created_at: new Date().toISOString() }).select();
+          if (error) {
+              console.error('Error adding product:', error);
+              setSaveStatus('error');
+          } else if (data) {
+              setProducts([{ id: data[0].id, ...productData, imageUrl: productData.image_url, videoUrl: productData.video_url, galleryUrls: productData.gallery_urls } as ShopItem, ...products]);
+              setSaveStatus('saved');
+              setTimeout(() => setSaveStatus('idle'), 2000);
+          }
       }
       setNewProduct({ type: 'Preset' });
       setProductGalleryInput("");
@@ -187,13 +237,22 @@ export const Admin: React.FC<AdminProps> = ({
 
   const handleDeleteProduct = async (id: string) => {
       if(window.confirm('¿Borrar producto?')) {
-          setProducts(products.filter(p => p.id !== id));
-          await supabase.from('products').delete().eq('id', id);
+          setSaveStatus('saving');
+          const { error } = await supabase.from('products').delete().eq('id', id);
+          if (error) {
+              console.error('Error deleting product:', error);
+              setSaveStatus('error');
+          } else {
+              setProducts(products.filter(p => p.id !== id));
+              setSaveStatus('saved');
+              setTimeout(() => setSaveStatus('idle'), 2000);
+          }
       }
   };
 
   // --- SOCIAL BUILDER LOGIC ---
-  const addQuestion = () => {
+  const addQuestion = async () => {
+      setSaveStatus('saving');
       const newId = `q${Date.now()}`;
       const q: FormQuestion = { 
           id: newId, 
@@ -203,26 +262,46 @@ export const Admin: React.FC<AdminProps> = ({
           placeholder: newQuestion.placeholder,
           options: newQuestion.type === 'select' || newQuestion.type === 'radio' ? ['Opción 1', 'Opción 2'] : undefined
       };
-      setSiteConfig(prev => ({
-          ...prev,
+      
+      const updatedConfig = {
+          ...siteConfig,
           socialForm: {
-              ...prev.socialForm,
-              questions: [...prev.socialForm.questions, q]
+              ...siteConfig.socialForm,
+              questions: [...siteConfig.socialForm.questions, q]
           }
-      }));
-      setNewQuestion({ type: 'text', required: true });
-      triggerSaveAnimation();
+      };
+      setSiteConfig(updatedConfig);
+
+      const { error } = await supabase.from('site_config').update({ config_data: updatedConfig }).eq('id', 'site_settings');
+      if (error) {
+          console.error('Error adding question:', error);
+          setSaveStatus('error');
+      } else {
+          setNewQuestion({ type: 'text', required: true });
+          setSaveStatus('saved');
+          setTimeout(() => setSaveStatus('idle'), 2000);
+      }
   };
 
-  const removeQuestion = (id: string) => {
-      setSiteConfig(prev => ({
-          ...prev,
+  const removeQuestion = async (id: string) => {
+      setSaveStatus('saving');
+      const updatedConfig = {
+          ...siteConfig,
           socialForm: {
-              ...prev.socialForm,
-              questions: prev.socialForm.questions.filter(q => q.id !== id)
+              ...siteConfig.socialForm,
+              questions: siteConfig.socialForm.questions.filter(q => q.id !== id)
           }
-      }));
-      triggerSaveAnimation();
+      };
+      setSiteConfig(updatedConfig);
+
+      const { error } = await supabase.from('site_config').update({ config_data: updatedConfig }).eq('id', 'site_settings');
+      if (error) {
+          console.error('Error removing question:', error);
+          setSaveStatus('error');
+      } else {
+          setSaveStatus('saved');
+          setTimeout(() => setSaveStatus('idle'), 2000);
+      }
   };
 
   return (
@@ -240,9 +319,19 @@ export const Admin: React.FC<AdminProps> = ({
             </div>
             
             <div className="flex items-center gap-4">
+                {saveStatus === 'saving' && (
+                    <span className="text-blue-400 text-sm font-bold flex items-center gap-2 animate-pulse">
+                        <Loader2 size={16} className="animate-spin" /> Guardando...
+                    </span>
+                )}
                 {saveStatus === 'saved' && (
-                    <span className="text-green-500 text-sm font-bold flex items-center gap-2 animate-pulse">
+                    <span className="text-green-500 text-sm font-bold flex items-center gap-2">
                         <Save size={16} /> Guardado
+                    </span>
+                )}
+                {saveStatus === 'error' && (
+                    <span className="text-red-500 text-sm font-bold flex items-center gap-2">
+                        <AlertCircle size={16} /> Error al guardar
                     </span>
                 )}
                 <button onClick={handleLogout} className="flex items-center gap-2 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm transition-colors">

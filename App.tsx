@@ -1,8 +1,7 @@
-
 import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
-import { supabase } from './lib/supabase';
+import { supabase } from './integrations/supabase/client'; // Updated import path
 import { Session } from '@supabase/supabase-js';
 
 import { Navbar } from './components/Navbar';
@@ -71,15 +70,43 @@ const App: React.FC = () => {
     // 2. Data Fetching from Supabase (Example for Projects)
     // NOTE: If tables don't exist, this will fail gracefully or show errors in console.
     const fetchData = async () => {
+        // Fetch Site Config
+        const { data: configData, error: configError } = await supabase.from('site_config').select('*').single();
+        if (configError && configError.code !== 'PGRST116') { // PGRST116 means no rows found
+            console.error('Error fetching site config:', configError);
+        }
+        if (configData) {
+            setSiteConfig(configData.config_data);
+        } else {
+            // If no config exists, insert the initial one
+            const { data: newConfigData, error: insertConfigError } = await supabase.from('site_config').insert({
+                id: 'site_settings', // Fixed ID for single config row
+                config_data: INITIAL_SITE_CONFIG
+            }).select().single();
+            if (insertConfigError) console.error('Error inserting initial site config:', insertConfigError);
+            if (newConfigData) setSiteConfig(newConfigData.config_data);
+        }
+
         // Fetch Projects
-        const { data: projectData } = await supabase.from('projects').select('*');
-        if (projectData && projectData.length > 0) setProjects(projectData);
+        const { data: projectData, error: projectError } = await supabase.from('projects').select('*').order('created_at', { ascending: false });
+        if (projectError) console.error('Error fetching projects:', projectError);
+        if (projectData && projectData.length > 0) setProjects(projectData as Project[]);
+
+        // Fetch Products
+        const { data: productData, error: productError } = await supabase.from('products').select('*').order('created_at', { ascending: false });
+        if (productError) console.error('Error fetching products:', productError);
+        if (productData && productData.length > 0) setProducts(productData as ShopItem[]);
+
+        // Fetch Team (if needed from DB, currently from constants)
+        // const { data: teamData, error: teamError } = await supabase.from('team_members').select('*');
+        // if (teamError) console.error('Error fetching team:', teamError);
+        // if (teamData && teamData.length > 0) setTeam(teamData as TeamMember[]);
 
         // Fetch Leads (only if admin)
         if (session) {
-            const { data: leadsData } = await supabase.from('leads').select('*').order('date', { ascending: false });
+            const { data: leadsData, error: leadsError } = await supabase.from('leads').select('*').order('created_at', { ascending: false });
+            if (leadsError) console.error('Error fetching leads:', leadsError);
             if (leadsData) {
-                // Adapt db format to app format if necessary
                 const adaptedLeads = leadsData.map((l: any) => ({
                     id: l.id,
                     date: new Date(l.created_at).toLocaleString(),
