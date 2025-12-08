@@ -1,47 +1,35 @@
+
 import React from 'react';
 
 interface LogoProps {
   className?: string;
+  showText?: boolean;
 }
 
-export const Logo: React.FC<LogoProps> = ({ className = "h-8" }) => {
+export const Logo: React.FC<LogoProps> = ({ className = "h-8", showText = true }) => {
   return (
-    <div className={`flex items-center select-none ${className}`}>
-      {/* New Logo SVG */}
-      <svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 247.22 67.12"
-           className="h-full w-auto"
-           preserveAspectRatio="xMidYMid meet"
+    <div className={`flex items-center gap-3 select-none ${className}`}>
+      {/* Isotipo: 3 Barras */}
+      <svg 
+        viewBox="0 0 114 60" 
+        fill="none" 
+        xmlns="http://www.w3.org/2000/svg"
+        className="h-full w-auto text-mira-red"
+        preserveAspectRatio="xMidYMid meet"
       >
-        <defs>
-          <style>
-            .cls-1 {
-              fill: #fff;
-            }
-
-            .cls-2 {
-              fill: #e4294c;
-            }
-          </style>
-        </defs>
-        <g id="Capa_1" data-name="Capa 1">
-          <g>
-            <path className="cls-1" d="M122.06,4.37h7.87s9.28,16.71,9.28,16.71l9.13-16.71h7.48s0,34,0,34h-7.97s0-19.82,0-19.82l-5.97,11.41h-5.78s-6.07-11.46-6.07-11.46v19.87s-7.97,0-7.97,0V4.37Z"/>
-            <path className="cls-1" d="M163.96,38.37V4.37s7.97,0,7.97,0v34s-7.97,0-7.97,0Z"/>
-            <path className="cls-1" d="M180.06,4.37h14.72c2.01,0,3.75.36,5.22,1.09,1.47.73,2.69,1.68,3.64,2.84.95,1.17,1.66,2.49,2.11,3.98.45,1.49.65,3,.58,4.52-.03.87-.16,1.76-.39,2.65-.23.89-.53,1.73-.92,2.53-.39.79-.87,1.53-1.46,2.21-.58.68-1.26,1.25-2.04,1.7l5.39,12.48h-8.69s-4.13-10.3-4.13-10.3h-6.07v10.3s-7.97,0-7.97,0V4.37ZM193.52,22.2c.81,0,1.51-.16,2.11-.49.6-.32,1.11-.75,1.53-1.29s.74-1.15.95-1.85c.21-.7.32-1.4.32-2.11.03-.78-.05-1.53-.24-2.26s-.49-1.38-.87-1.97-.88-1.06-1.48-1.43c-.6-.37-1.3-.57-2.11-.61h-5.68v12h5.49Z"/>
-            <path className="cls-1" d="M215.06,38.37l12.05-34h8.06s12.05,34,12.05,34h-7.97s-1.8-5.15-1.8-5.15l-15.74,5.15h-6.65ZM235.56,27.74l-4.37-13.16-5.49,16.22,9.86-3.06Z"/>
-            <path className="cls-1" d="M122.06,45.12h4.08s4.81,8.66,4.81,8.66l4.74-8.66h3.88s0,17.63,0,17.63h-4.13s0-10.28,0-10.28l-3.1,5.92h-3s-3.15-5.94-3.15-5.94v10.3s-4.13,0-4.13,0v-17.63Z"/>
-            <path className="cls-1" d="M154.32,45.12h12.34s0,3.02,0,3.02h-8.21v4.41h6.02s0,2.8,0,2.8h-6.02v4.36h8.21s0,3.05,0,3.05h-12.34s0-17.63,0-17.63Z"/>
-            <path className="cls-1" d="M189.47,45.12c1.24,0,2.33.25,3.26.76.93.5,1.71,1.16,2.34,1.96.63.81,1.1,1.73,1.41,2.77.31,1.04.45,2.11.42,3.2-.02,1.09-.19,2.16-.5,3.21-.32,1.05-.78,1.99-1.4,2.83-.61.84-1.38,1.52-2.3,2.05-.92.53-2.01.81-3.25.84h-8.03s0-17.63,0-17.63h8.06ZM188.44,59.7c.72,0,1.35-.17,1.88-.52.53-.34.97-.79,1.32-1.35.35-.55.62-1.18.79-1.89.18-.71.26-1.42.26-2.14s-.09-1.42-.28-2.1-.46-1.28-.82-1.81c-.36-.53-.81-.95-1.34-1.27-.53-.32-1.15-.48-1.85-.48h-2.87v11.56h2.9Z"/>
-            <path className="cls-1" d="M211.66,62.75v-17.63s4.13,0,4.13,0v17.63s-4.13,0-4.13,0Z"/>
-            <path className="cls-1" d="M230.54,62.61l6.25-17.63h4.18s6.25,17.63,6.25,17.63h-4.13s-.93-2.67-.93-2.67l-8.16,2.67h-3.45ZM241.17,57.09l-2.27-6.83-2.85,8.41,5.11-1.59Z"/>
-          </g>
-          <g>
-            <path className="cls-2" d="M28.69,50.94l-20.47,15.16C4.82,68.62,0,66.19,0,61.96V20.33c0-1.63.77-3.17,2.09-4.14L22.55,1.02c3.4-2.52,8.22-.09,8.22,4.14v41.63c0,1.63-.77,3.17-2.09,4.14Z"/>
-            <path className="cls-2" d="M65.57,50.94l-20.47,15.16c-3.4,2.52-8.22.09-8.22-4.14V20.33c0-1.63.77-3.17,2.09-4.14L59.43,1.02c3.4-2.52,8.22-.09,8.22,4.14v41.63c0,1.63-.77,3.17-2.09,4.14Z"/>
-            <path className="cls-2" d="M102.44,50.94l-20.47,15.16c-3.4,2.52-8.22.09-8.22-4.14V20.33c0-1.63.77-3.17,2.09-4.14L96.3,1.02c3.4-2.52,8.22-.09,8.22,4.14v41.63c0,1.63-.77,3.17-2.09,4.14Z"/>
-          </g>
-        </g>
+        <rect x="22" y="0" width="24" height="60" rx="5" transform="skewX(-20)" fill="currentColor" />
+        <rect x="56" y="0" width="24" height="60" rx="5" transform="skewX(-20)" fill="currentColor" />
+        <rect x="90" y="0" width="24" height="60" rx="5" transform="skewX(-20)" fill="currentColor" />
       </svg>
+      
+      {/* Logotipo: Texto */}
+      {showText && (
+        <div className="flex flex-col justify-center h-full pt-1">
+            <span className="font-display font-bold text-white tracking-[0.2em] leading-none whitespace-nowrap text-lg md:text-xl">
+                MIRA MEDIA
+            </span>
+        </div>
+      )}
     </div>
   );
 };
