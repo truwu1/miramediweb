@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { supabase } from '../src/integrations/supabase/client'; // Corrected import path
+import { supabase } from '../src/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
-import { Logo } from '../components/Logo';
-import { Lock, Loader2, Info } from 'lucide-react';
+import { Lock, Loader2 } from 'lucide-react'; // Removed Logo import
 
 export const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -31,9 +30,7 @@ export const Login: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-black flex flex-col items-center justify-center p-4">
-      <div className="mb-8">
-        <Logo className="h-12" />
-      </div>
+      {/* Removed Logo component */}
       
       <div className="w-full max-w-md bg-zinc-900 border border-white/10 rounded-2xl p-8 shadow-2xl">
         <div className="text-center mb-8">
@@ -42,17 +39,6 @@ export const Login: React.FC = () => {
         </div>
 
         {/* Demo Mode Hint - REMOVED */}
-        {/* <div className="bg-blue-500/10 border border-blue-500/30 p-4 rounded-lg mb-6 flex items-start gap-3">
-            <Info className="text-blue-400 shrink-0 mt-0.5" size={18} />
-            <div className="text-xs text-blue-200 text-left">
-                <p className="font-bold mb-1">Modo Demo Activo</p>
-                <p>Base de datos no conectada. Usa estas credenciales:</p>
-                <ul className="mt-2 list-disc pl-4 opacity-80">
-                    <li>Email: <strong>admin@miramedia.com</strong></li>
-                    <li>Pass: <strong>admin</strong></li>
-                </ul>
-            </div>
-        </div> */}
 
         {error && (
             <div className="bg-red-500/10 border border-red-500/50 text-red-500 p-3 rounded mb-6 text-sm text-center">
