@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
-import { supabase } from './integrations/supabase/client'; // Updated import path
+import { supabase } from './src/integrations/supabase/client'; // Corrected import path
 import { Session } from '@supabase/supabase-js';
 
 import { Navbar } from './components/Navbar';

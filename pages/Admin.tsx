@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Project, ProjectCategory, ShopItem, TeamMember, SiteConfig, SocialFormResponse, FormQuestion, QuestionType } from '../types';
 import { Plus, Trash2, LayoutDashboard, Video, ShoppingBag, Home, FileText, Settings, Edit, X, Image as ImageIcon, ToggleLeft, ToggleRight, Download, MessageSquare, Save, ChevronDown, ChevronUp, GripVertical, AlertCircle, Upload, Loader2, LogOut, Play } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { supabase, uploadFile } from '../integrations/supabase/client'; // Updated import path
+import { supabase, uploadFile } from '../src/integrations/supabase/client'; // Corrected import path
 
 interface AdminProps {
   projects: Project[];
@@ -400,7 +400,7 @@ export const Admin: React.FC<AdminProps> = ({
                                     <label className="text-xs text-gray-500 uppercase font-bold">Teléfono</label>
                                     <input 
                                         type="text" 
-                                        className="w-full bg-black border border-white/10 rounded p-2 text-white"
+                                        className="w-full bg-black border border-white/10 p-2 rounded text-white"
                                         value={siteConfig.contact.phone}
                                         onChange={(e) => updateConfig('contact', 'phone', e.target.value)}
                                     />
@@ -409,7 +409,7 @@ export const Admin: React.FC<AdminProps> = ({
                                     <label className="text-xs text-gray-500 uppercase font-bold">Dirección</label>
                                     <input 
                                         type="text" 
-                                        className="w-full bg-black border border-white/10 rounded p-2 text-white"
+                                        className="w-full bg-black border border-white/10 p-2 rounded text-white"
                                         value={siteConfig.contact.address}
                                         onChange={(e) => updateConfig('contact', 'address', e.target.value)}
                                     />
