@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
-import { supabase } from './src/integrations/supabase/client'; // Corrected import path
+import { supabase } from './src/integrations/supabase/client';
 import { Session } from '@supabase/supabase-js';
+import { Loader2 } from 'lucide-react'; // Import Loader2 for loading spinner
 
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -44,11 +45,12 @@ const App: React.FC = () => {
   const [session, setSession] = useState<Session | null>(null);
 
   // Data State
-  const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS);
-  const [products, setProducts] = useState<ShopItem[]>(INITIAL_SHOP_ITEMS);
-  const [team, setTeam] = useState<TeamMember[]>(INITIAL_TEAM);
-  const [siteConfig, setSiteConfig] = useState<SiteConfig>(INITIAL_SITE_CONFIG);
+  const [siteConfig, setSiteConfig] = useState<SiteConfig | null>(null); // Initialize as null
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [products, setProducts] = useState<ShopItem[]>([]);
+  const [team, setTeam] = useState<TeamMember[]>(INITIAL_TEAM); // Team is still from constants for now
   const [socialResponses, setSocialResponses] = useState<SocialFormResponse[]>([]);
+  const [isLoadingInitialData, setIsLoadingInitialData] = useState(true); // New loading state
 
   // Shop State
   const [cart, setCart] = useState<ShopItem[]>([]);
@@ -67,40 +69,87 @@ const App: React.FC = () => {
       setSession(session);
     });
 
-    // 2. Data Fetching from Supabase (Example for Projects)
-    // NOTE: If tables don't exist, this will fail gracefully or show errors in console.
+    // 2. Data Fetching from Supabase
     const fetchData = async () => {
         // Fetch Site Config
+        let currentSiteConfig: SiteConfig = INITIAL_SITE_CONFIG;
         const { data: configData, error: configError } = await supabase.from('site_config').select('*').single();
         if (configError && configError.code !== 'PGRST116') { // PGRST116 means no rows found
             console.error('Error fetching site config:', configError);
         }
         if (configData) {
-            setSiteConfig(configData.config_data);
+            // Merge fetched config with initial config to ensure all properties exist
+            currentSiteConfig = { ...INITIAL_SITE_CONFIG, ...configData.config_data };
         } else {
             // If no config exists, insert the initial one
             const { data: newConfigData, error: insertConfigError } = await supabase.from('site_config').insert({
                 id: 'site_settings', // Fixed ID for single config row
                 config_data: INITIAL_SITE_CONFIG
             }).select().single();
-            if (insertConfigError) console.error('Error inserting initial site config:', insertConfigError);
-            if (newConfigData) setSiteConfig(newConfigData.config_data);
+            if (insertConfigError) {
+                console.error('Error inserting initial site config:', insertConfigError);
+            } else if (newConfigData) {
+                currentSiteConfig = { ...INITIAL_SITE_CONFIG, ...newConfigData.config_data };
+            }
         }
+        setSiteConfig(currentSiteConfig);
 
         // Fetch Projects
         const { data: projectData, error: projectError } = await supabase.from('projects').select('*').order('created_at', { ascending: false });
         if (projectError) console.error('Error fetching projects:', projectError);
-        if (projectData && projectData.length > 0) setProjects(projectData as Project[]);
+        if (projectData && projectData.length > 0) {
+            const mappedProjects: Project[] = projectData.map((p: any) => ({
+                id: p.id,
+                title: p.title,
+                category: p.category,
+                imageUrl: p.image_url, // Map from snake_case
+                videoUrl: p.video_url, // Map from snake_case
+                galleryUrls: p.gallery_urls, // Map from snake_case
+                description: p.description,
+                client: p.client,
+                year: p.year
+            }));
+            setProjects(mappedProjects);
+        } else {
+            // If no projects in DB, insert initial ones
+            const { error: insertProjectsError } = await supabase.from('projects').insert(INITIAL_PROJECTS.map(p => ({
+                ...p,
+                image_url: p.imageUrl, // Map to DB column names
+                video_url: p.videoUrl,
+                gallery_urls: p.galleryUrls,
+                created_at: new Date().toISOString()
+            })));
+            if (insertProjectsError) console.error('Error inserting initial projects:', insertProjectsError);
+            setProjects(INITIAL_PROJECTS); // Use initial projects as fallback
+        }
 
         // Fetch Products
         const { data: productData, error: productError } = await supabase.from('products').select('*').order('created_at', { ascending: false });
         if (productError) console.error('Error fetching products:', productError);
-        if (productData && productData.length > 0) setProducts(productData as ShopItem[]);
-
-        // Fetch Team (if needed from DB, currently from constants)
-        // const { data: teamData, error: teamError } = await supabase.from('team_members').select('*');
-        // if (teamError) console.error('Error fetching team:', teamError);
-        // if (teamData && teamData.length > 0) setTeam(teamData as TeamMember[]);
+        if (productData && productData.length > 0) {
+            const mappedProducts: ShopItem[] = productData.map((p: any) => ({
+                id: p.id,
+                title: p.title,
+                price: p.price,
+                imageUrl: p.image_url, // Map from snake_case
+                type: p.type,
+                description: p.description,
+                videoUrl: p.video_url, // Map from snake_case
+                galleryUrls: p.gallery_urls // Map from snake_case
+            }));
+            setProducts(mappedProducts);
+        } else {
+            // If no products in DB, insert initial ones
+            const { error: insertProductsError } = await supabase.from('products').insert(INITIAL_SHOP_ITEMS.map(s => ({
+                ...s,
+                image_url: s.imageUrl,
+                video_url: s.videoUrl,
+                gallery_urls: s.galleryUrls,
+                created_at: new Date().toISOString()
+            })));
+            if (insertProductsError) console.error('Error inserting initial shop items:', insertProductsError);
+            setProducts(INITIAL_SHOP_ITEMS); // Use initial shop items as fallback
+        }
 
         // Fetch Leads (only if admin)
         if (session) {
@@ -115,6 +164,7 @@ const App: React.FC = () => {
                 setSocialResponses(adaptedLeads);
             }
         }
+        setIsLoadingInitialData(false);
     };
 
     fetchData();
@@ -149,6 +199,15 @@ const App: React.FC = () => {
       
       if (error) console.error('Error saving lead:', error);
   };
+
+  // Show loading spinner while initial data is being fetched
+  if (isLoadingInitialData || !siteConfig) {
+    return (
+      <div className="min-h-screen bg-black text-white flex items-center justify-center">
+        <Loader2 className="animate-spin text-mira-red" size={48} />
+      </div>
+    );
+  }
 
   return (
     <HelmetProvider>
