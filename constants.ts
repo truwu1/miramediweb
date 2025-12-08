@@ -27,10 +27,10 @@ export const INITIAL_PROJECTS: Project[] = [
     category: ProjectCategory.PHOTOGRAPHY,
     imageUrl: 'https://picsum.photos/id/338/800/800',
     galleryUrls: [
-        'https://picsum.photos/id/338/800/800',
-        'https://picsum.photos/id/334/800/800',
-        'https://picsum.photos/id/331/800/800',
-        'https://picsum.photos/id/325/800/800'
+      'https://picsum.photos/id/338/800/800',
+      'https://picsum.photos/id/334/800/800',
+      'https://picsum.photos/id/331/800/800',
+      'https://picsum.photos/id/325/800/800'
     ],
     description: 'Sesión editorial de moda para marca de ropa. Enfoque en luz natural y texturas orgánicas.',
     client: 'Moda S.L.',
@@ -76,7 +76,7 @@ export const INITIAL_TEAM: TeamMember[] = [
   },
   {
     id: 't2',
-    name: 'Socio Co-Fundador',
+    name: 'Juan Manuel Linares',
     role: 'Socio Co-Fundador',
     imageUrl: 'https://picsum.photos/id/1012/400/400',
     bio: 'Experto en iluminación y composición cinematográfica.'
@@ -108,9 +108,9 @@ export const SHOP_ITEMS: ShopItem[] = [
     imageUrl: 'https://picsum.photos/id/999/500/500',
     type: 'Merch',
     galleryUrls: [
-        'https://picsum.photos/id/999/500/500',
-        'https://picsum.photos/id/823/500/500', // Mock back view
-        'https://picsum.photos/id/64/500/500' // Mock detail view
+      'https://picsum.photos/id/999/500/500',
+      'https://picsum.photos/id/823/500/500', // Mock back view
+      'https://picsum.photos/id/64/500/500' // Mock detail view
     ],
     description: 'Camiseta de algodón 100% orgánico de alto gramaje con el logo de Mira Media bordado. Corte Oversize.'
   }

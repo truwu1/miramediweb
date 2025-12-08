@@ -34,10 +34,10 @@ const ScrollToTop = () => {
 
 // Protected Route Component
 const ProtectedRoute = ({ children, session }: { children: React.ReactElement, session: Session | null }) => {
-    if (!session) {
-        return <Navigate to="/login" replace />;
-    }
-    return children;
+  if (!session) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
 };
 
 const App: React.FC = () => {
@@ -71,123 +71,135 @@ const App: React.FC = () => {
 
     // 2. Data Fetching from Supabase
     const fetchData = async () => {
-        // Fetch Site Config
-        let currentSiteConfig: SiteConfig = INITIAL_SITE_CONFIG;
-        const { data: configData, error: configError } = await supabase.from('site_config').select('*').single();
-        if (configError && configError.code !== 'PGRST116') { // PGRST116 means no rows found
-            console.error('Error fetching site config:', configError);
+      // Fetch Site Config
+      let currentSiteConfig: SiteConfig = INITIAL_SITE_CONFIG;
+      const { data: configData, error: configError } = await supabase.from('site_config').select('*').single();
+      if (configError && configError.code !== 'PGRST116') { // PGRST116 means no rows found
+        console.error('Error fetching site config:', configError);
+      }
+      if (configData) {
+        // Merge fetched config with initial config to ensure all properties exist
+        currentSiteConfig = { ...INITIAL_SITE_CONFIG, ...configData.config_data };
+      } else {
+        // If no config exists, insert the initial one
+        const { data: newConfigData, error: insertConfigError } = await supabase.from('site_config').insert({
+          id: 'site_settings', // Fixed ID for single config row
+          config_data: INITIAL_SITE_CONFIG
+        }).select().single();
+        if (insertConfigError) {
+          console.error('Error inserting initial site config:', insertConfigError);
+        } else if (newConfigData) {
+          currentSiteConfig = { ...INITIAL_SITE_CONFIG, ...newConfigData.config_data };
         }
-        if (configData) {
-            // Merge fetched config with initial config to ensure all properties exist
-            currentSiteConfig = { ...INITIAL_SITE_CONFIG, ...configData.config_data };
-        } else {
-            // If no config exists, insert the initial one
-            const { data: newConfigData, error: insertConfigError } = await supabase.from('site_config').insert({
-                id: 'site_settings', // Fixed ID for single config row
-                config_data: INITIAL_SITE_CONFIG
-            }).select().single();
-            if (insertConfigError) {
-                console.error('Error inserting initial site config:', insertConfigError);
-            } else if (newConfigData) {
-                currentSiteConfig = { ...INITIAL_SITE_CONFIG, ...newConfigData.config_data };
-            }
-        }
-        setSiteConfig(currentSiteConfig);
+      }
+      setSiteConfig(currentSiteConfig);
 
-        // Fetch Projects
-        const { data: projectData, error: projectError } = await supabase.from('projects').select('*').order('created_at', { ascending: false });
-        if (projectError) console.error('Error fetching projects:', projectError);
-        if (projectData && projectData.length > 0) {
-            const mappedProjects: Project[] = projectData.map((p: any) => ({
-                id: p.id,
-                title: p.title,
-                category: p.category,
-                imageUrl: p.image_url, // Map from snake_case
-                videoUrl: p.video_url, // Map from snake_case
-                galleryUrls: p.gallery_urls, // Map from snake_case
-                description: p.description,
-                client: p.client,
-                year: p.year
-            }));
-            setProjects(mappedProjects);
-        } else {
-            // If no projects in DB, insert initial ones
-            const { error: insertProjectsError } = await supabase.from('projects').insert(INITIAL_PROJECTS.map(p => ({
-                ...p,
-                image_url: p.imageUrl, // Map to DB column names
-                video_url: p.videoUrl,
-                gallery_urls: p.galleryUrls,
-                created_at: new Date().toISOString()
-            })));
-            if (insertProjectsError) console.error('Error inserting initial projects:', insertProjectsError);
-            setProjects(INITIAL_PROJECTS); // Use initial projects as fallback
-        }
+      // Fetch Projects
+      const { data: projectData, error: projectError } = await supabase.from('projects').select('*').order('created_at', { ascending: false });
+      if (projectError) console.error('Error fetching projects:', projectError);
+      if (projectData && projectData.length > 0) {
+        const mappedProjects: Project[] = projectData.map((p: any) => ({
+          id: p.id,
+          title: p.title,
+          category: p.category,
+          imageUrl: p.image_url, // Map from snake_case
+          videoUrl: p.video_url, // Map from snake_case
+          galleryUrls: p.gallery_urls, // Map from snake_case
+          description: p.description,
+          client: p.client,
+          year: p.year
+        }));
+        setProjects(mappedProjects);
+      } else {
+        // If no projects in DB, insert initial ones
+        const { error: insertProjectsError } = await supabase.from('projects').insert(INITIAL_PROJECTS.map(p => ({
+          id: p.id,
+          title: p.title,
+          category: p.category,
+          image_url: p.imageUrl, // Map to DB column names
+          video_url: p.videoUrl,
+          gallery_urls: p.galleryUrls,
+          description: p.description,
+          client: p.client,
+          year: p.year,
+          created_at: new Date().toISOString()
+        })));
+        if (insertProjectsError) console.error('Error inserting initial projects:', insertProjectsError);
+        setProjects(INITIAL_PROJECTS); // Use initial projects as fallback
+      }
 
-        // Fetch Products
-        const { data: productData, error: productError } = await supabase.from('products').select('*').order('created_at', { ascending: false });
-        if (productError) console.error('Error fetching products:', productError);
-        if (productData && productData.length > 0) {
-            const mappedProducts: ShopItem[] = productData.map((p: any) => ({
-                id: p.id,
-                title: p.title,
-                price: p.price,
-                imageUrl: p.image_url, // Map from snake_case
-                type: p.type,
-                description: p.description,
-                videoUrl: p.video_url, // Map from snake_case
-                galleryUrls: p.gallery_urls // Map from snake_case
-            }));
-            setProducts(mappedProducts);
-        } else {
-            // If no products in DB, insert initial ones
-            const { error: insertProductsError } = await supabase.from('products').insert(INITIAL_SHOP_ITEMS.map(s => ({
-                ...s,
-                image_url: s.imageUrl,
-                video_url: s.videoUrl,
-                gallery_urls: s.galleryUrls,
-                created_at: new Date().toISOString()
-            })));
-            if (insertProductsError) console.error('Error inserting initial shop items:', insertProductsError);
-            setProducts(INITIAL_SHOP_ITEMS); // Use initial shop items as fallback
-        }
+      // Fetch Products
+      const { data: productData, error: productError } = await supabase.from('products').select('*').order('created_at', { ascending: false });
+      if (productError) console.error('Error fetching products:', productError);
+      if (productData && productData.length > 0) {
+        const mappedProducts: ShopItem[] = productData.map((p: any) => ({
+          id: p.id,
+          title: p.title,
+          price: p.price,
+          imageUrl: p.image_url, // Map from snake_case
+          type: p.type,
+          description: p.description,
+          videoUrl: p.video_url, // Map from snake_case
+          galleryUrls: p.gallery_urls // Map from snake_case
+        }));
+        setProducts(mappedProducts);
+      } else {
+        // If no products in DB, insert initial ones
+        const { error: insertProductsError } = await supabase.from('products').insert(INITIAL_SHOP_ITEMS.map(s => ({
+          id: s.id,
+          title: s.title,
+          price: s.price,
+          type: s.type,
+          description: s.description,
+          image_url: s.imageUrl,
+          video_url: s.videoUrl,
+          gallery_urls: s.galleryUrls,
+          created_at: new Date().toISOString()
+        })));
+        if (insertProductsError) console.error('Error inserting initial shop items:', insertProductsError);
+        setProducts(INITIAL_SHOP_ITEMS); // Use initial shop items as fallback
+      }
 
-        // Fetch Team Members
-        const { data: teamData, error: teamError } = await supabase.from('team_members').select('*').order('created_at', { ascending: true });
-        if (teamError) console.error('Error fetching team members:', teamError);
-        if (teamData && teamData.length > 0) {
-            const mappedTeam: TeamMember[] = teamData.map((m: any) => ({
-                id: m.id,
-                name: m.name,
-                role: m.role,
-                imageUrl: m.image_url, // Map from snake_case
-                bio: m.bio
-            }));
-            setTeam(mappedTeam);
-        } else {
-            // If no team members in DB, insert initial ones
-            const { error: insertTeamError } = await supabase.from('team_members').insert(INITIAL_TEAM.map(m => ({
-                ...m,
-                image_url: m.imageUrl, // Map to DB column name
-                created_at: new Date().toISOString()
-            })));
-            if (insertTeamError) console.error('Error inserting initial team members:', insertTeamError);
-            setTeam(INITIAL_TEAM); // Use initial team as fallback
-        }
+      // Fetch Team Members
+      const { data: teamData, error: teamError } = await supabase.from('team_members').select('*').order('created_at', { ascending: true });
+      if (teamError) console.error('Error fetching team members:', teamError);
+      if (teamData && teamData.length > 0) {
+        const mappedTeam: TeamMember[] = teamData.map((m: any) => ({
+          id: m.id,
+          name: m.name,
+          role: m.role,
+          imageUrl: m.image_url, // Map from snake_case
+          bio: m.bio
+        }));
+        setTeam(mappedTeam);
+      } else {
+        // If no team members in DB, insert initial ones
+        const { error: insertTeamError } = await supabase.from('team_members').insert(INITIAL_TEAM.map(m => ({
+          id: m.id,
+          name: m.name,
+          role: m.role,
+          image_url: m.imageUrl, // Map to DB column name
+          bio: m.bio,
+          created_at: new Date().toISOString()
+        })));
+        if (insertTeamError) console.error('Error inserting initial team members:', insertTeamError);
+        setTeam(INITIAL_TEAM); // Use initial team as fallback
+      }
 
-        // Fetch Leads (only if admin)
-        if (session) {
-            const { data: leadsData, error: leadsError } = await supabase.from('leads').select('*').order('created_at', { ascending: false });
-            if (leadsError) console.error('Error fetching leads:', leadsError);
-            if (leadsData) {
-                const adaptedLeads = leadsData.map((l: any) => ({
-                    id: l.id,
-                    date: new Date(l.created_at).toLocaleString(),
-                    answers: l.data // Assuming 'data' is a JSONB column
-                }));
-                setSocialResponses(adaptedLeads);
-            }
+      // Fetch Leads (only if admin)
+      if (session) {
+        const { data: leadsData, error: leadsError } = await supabase.from('leads').select('*').order('created_at', { ascending: false });
+        if (leadsError) console.error('Error fetching leads:', leadsError);
+        if (leadsData) {
+          const adaptedLeads = leadsData.map((l: any) => ({
+            id: l.id,
+            date: new Date(l.created_at).toLocaleString(),
+            answers: l.data // Assuming 'data' is a JSONB column
+          }));
+          setSocialResponses(adaptedLeads);
         }
-        setIsLoadingInitialData(false);
+      }
+      setIsLoadingInitialData(false);
     };
 
     fetchData();
@@ -209,18 +221,18 @@ const App: React.FC = () => {
   // Mock Login/Logout for SHOP (Not Admin)
   const handleClientLogin = (userData: User) => setUser(userData);
   const handleClientLogout = () => setUser(null);
-  
+
   const handleSocialFormSubmit = async (response: SocialFormResponse) => {
-      // Optimistic update
-      setSocialResponses([response, ...socialResponses]);
-      
-      // Save to Supabase
-      const { error } = await supabase.from('leads').insert({
-          data: response.answers,
-          created_at: new Date().toISOString()
-      });
-      
-      if (error) console.error('Error saving lead:', error);
+    // Optimistic update
+    setSocialResponses([response, ...socialResponses]);
+
+    // Save to Supabase
+    const { error } = await supabase.from('leads').insert({
+      data: response.answers,
+      created_at: new Date().toISOString()
+    });
+
+    if (error) console.error('Error saving lead:', error);
   };
 
   // Show loading spinner while initial data is being fetched
@@ -245,34 +257,34 @@ const App: React.FC = () => {
               <Route path="/" element={<Home featuredProjects={projects} config={siteConfig.home} contactInfo={siteConfig.contact} isShopEnabled={siteConfig.shop.enabled} />} />
               <Route path="/about" element={<About config={siteConfig.about} team={team} />} />
               <Route path="/portfolio" element={<Portfolio projects={projects} />} />
-              <Route 
-                  path="/shop" 
-                  element={
-                      siteConfig.shop.enabled ? (
-                        <Shop 
-                            products={products} 
-                            cart={cart} 
-                            addToCart={addToCart} 
-                            isCartOpen={isCartOpen}
-                            setIsCartOpen={setIsCartOpen}
-                            removeFromCart={removeFromCart}
-                            user={user}
-                            onLogin={handleClientLogin}
-                            onLogout={handleClientLogout}
-                        />
-                      ) : <Navigate to="/" replace />
-                  } 
+              <Route
+                path="/shop"
+                element={
+                  siteConfig.shop.enabled ? (
+                    <Shop
+                      products={products}
+                      cart={cart}
+                      addToCart={addToCart}
+                      isCartOpen={isCartOpen}
+                      setIsCartOpen={setIsCartOpen}
+                      removeFromCart={removeFromCart}
+                      user={user}
+                      onLogin={handleClientLogin}
+                      onLogout={handleClientLogout}
+                    />
+                  ) : <Navigate to="/" replace />
+                }
               />
               <Route path="/contact" element={<Contact config={siteConfig.contact} />} />
-              
-              <Route 
-                path="/social-strategy" 
+
+              <Route
+                path="/social-strategy"
                 element={
-                    <SocialForm 
-                        config={siteConfig.socialForm} 
-                        onSubmit={handleSocialFormSubmit}
-                    />
-                } 
+                  <SocialForm
+                    config={siteConfig.socialForm}
+                    onSubmit={handleSocialFormSubmit}
+                  />
+                }
               />
 
               {/* Legal Routes */}
@@ -280,23 +292,23 @@ const App: React.FC = () => {
 
               {/* Admin Routes */}
               <Route path="/login" element={<Login />} />
-              <Route 
-                path="/admin" 
+              <Route
+                path="/admin"
                 element={
                   <ProtectedRoute session={session}>
-                      <Admin 
-                          projects={projects} 
-                          setProjects={setProjects}
-                          products={products}
-                          setProducts={setProducts}
-                          team={team}
-                          setTeam={setTeam}
-                          siteConfig={siteConfig}
-                          setSiteConfig={setSiteConfig}
-                          socialResponses={socialResponses}
-                      />
+                    <Admin
+                      projects={projects}
+                      setProjects={setProjects}
+                      products={products}
+                      setProducts={setProducts}
+                      team={team}
+                      setTeam={setTeam}
+                      siteConfig={siteConfig}
+                      setSiteConfig={setSiteConfig}
+                      socialResponses={socialResponses}
+                    />
                   </ProtectedRoute>
-                } 
+                }
               />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
