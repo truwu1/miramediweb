@@ -41,8 +41,8 @@ export const Login: React.FC = () => {
             <p className="text-gray-500 text-sm mt-2">Introduce tus credenciales de Mira Media</p>
         </div>
 
-        {/* Demo Mode Hint */}
-        <div className="bg-blue-500/10 border border-blue-500/30 p-4 rounded-lg mb-6 flex items-start gap-3">
+        {/* Demo Mode Hint - REMOVED */}
+        {/* <div className="bg-blue-500/10 border border-blue-500/30 p-4 rounded-lg mb-6 flex items-start gap-3">
             <Info className="text-blue-400 shrink-0 mt-0.5" size={18} />
             <div className="text-xs text-blue-200 text-left">
                 <p className="font-bold mb-1">Modo Demo Activo</p>
@@ -52,7 +52,7 @@ export const Login: React.FC = () => {
                     <li>Pass: <strong>admin</strong></li>
                 </ul>
             </div>
-        </div>
+        </div> */}
 
         {error && (
             <div className="bg-red-500/10 border border-red-500/50 text-red-500 p-3 rounded mb-6 text-sm text-center">
