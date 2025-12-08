@@ -48,7 +48,7 @@ const App: React.FC = () => {
   const [siteConfig, setSiteConfig] = useState<SiteConfig | null>(null); // Initialize as null
   const [projects, setProjects] = useState<Project[]>([]);
   const [products, setProducts] = useState<ShopItem[]>([]);
-  const [team, setTeam] = useState<TeamMember[]>(INITIAL_TEAM); // Team is still from constants for now
+  const [team, setTeam] = useState<TeamMember[]>([]); // Now fetched from DB
   const [socialResponses, setSocialResponses] = useState<SocialFormResponse[]>([]);
   const [isLoadingInitialData, setIsLoadingInitialData] = useState(true); // New loading state
 
@@ -149,6 +149,29 @@ const App: React.FC = () => {
             })));
             if (insertProductsError) console.error('Error inserting initial shop items:', insertProductsError);
             setProducts(INITIAL_SHOP_ITEMS); // Use initial shop items as fallback
+        }
+
+        // Fetch Team Members
+        const { data: teamData, error: teamError } = await supabase.from('team_members').select('*').order('created_at', { ascending: true });
+        if (teamError) console.error('Error fetching team members:', teamError);
+        if (teamData && teamData.length > 0) {
+            const mappedTeam: TeamMember[] = teamData.map((m: any) => ({
+                id: m.id,
+                name: m.name,
+                role: m.role,
+                imageUrl: m.image_url, // Map from snake_case
+                bio: m.bio
+            }));
+            setTeam(mappedTeam);
+        } else {
+            // If no team members in DB, insert initial ones
+            const { error: insertTeamError } = await supabase.from('team_members').insert(INITIAL_TEAM.map(m => ({
+                ...m,
+                image_url: m.imageUrl, // Map to DB column name
+                created_at: new Date().toISOString()
+            })));
+            if (insertTeamError) console.error('Error inserting initial team members:', insertTeamError);
+            setTeam(INITIAL_TEAM); // Use initial team as fallback
         }
 
         // Fetch Leads (only if admin)

@@ -1,4 +1,3 @@
-
 import { Project, ProjectCategory, TeamMember, ShopItem, SiteConfig } from './types';
 
 export const INITIAL_PROJECTS: Project[] = [
@@ -71,14 +70,14 @@ export const INITIAL_TEAM: TeamMember[] = [
   {
     id: 't1',
     name: 'José Antonio Truque',
-    role: 'Co-Founder & Director',
+    role: 'Socio Co-Fundador',
     imageUrl: 'https://picsum.photos/id/1005/400/400',
     bio: 'Apasionado por la narrativa visual y la dirección creativa.'
   },
   {
     id: 't2',
     name: 'Socio Co-Fundador',
-    role: 'Co-Founder & DOP',
+    role: 'Socio Co-Fundador',
     imageUrl: 'https://picsum.photos/id/1012/400/400',
     bio: 'Experto en iluminación y composición cinematográfica.'
   }

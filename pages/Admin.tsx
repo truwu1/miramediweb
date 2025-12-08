@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Project, ProjectCategory, ShopItem, TeamMember, SiteConfig, SocialFormResponse, FormQuestion, QuestionType } from '../types';
-import { Plus, Trash2, LayoutDashboard, Video, ShoppingBag, Home, FileText, Settings, Edit, X, Image as ImageIcon, ToggleLeft, ToggleRight, Download, MessageSquare, Save, ChevronDown, ChevronUp, GripVertical, AlertCircle, Upload, Loader2, LogOut, Play } from 'lucide-react';
+import { Plus, Trash2, LayoutDashboard, Video, ShoppingBag, Home, FileText, Settings, Edit, X, Image as ImageIcon, ToggleLeft, ToggleRight, Download, MessageSquare, Save, ChevronDown, ChevronUp, GripVertical, AlertCircle, Upload, Loader2, LogOut, Play, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase, uploadFile } from '../src/integrations/supabase/client'; // Corrected import path
 
@@ -17,7 +17,7 @@ interface AdminProps {
 }
 
 type Tab = 'dashboard' | 'content' | 'store' | 'social';
-type ContentSection = 'general' | 'home' | 'about' | 'portfolio';
+type ContentSection = 'general' | 'home' | 'about' | 'portfolio' | 'team'; // Added 'team'
 
 export const Admin: React.FC<AdminProps> = ({ 
     projects, setProjects, 
@@ -43,6 +43,10 @@ export const Admin: React.FC<AdminProps> = ({
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [newProduct, setNewProduct] = useState<Partial<ShopItem>>({ type: 'Preset' });
   const [productGalleryInput, setProductGalleryInput] = useState("");
+
+  // Team Members
+  const [editingTeamMemberId, setEditingTeamMemberId] = useState<string | null>(null);
+  const [newTeamMember, setNewTeamMember] = useState<Partial<TeamMember>>({});
 
   // Social Builder
   const [newQuestion, setNewQuestion] = useState<Partial<FormQuestion>>({ type: 'text', required: true });
@@ -135,7 +139,7 @@ export const Admin: React.FC<AdminProps> = ({
     document.body.removeChild(link);
   };
 
-  // --- CRUD LOGIC (Condensed for brevity, similar to previous) ---
+  // --- CRUD LOGIC (Projects) ---
   
   const handleAddProject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -194,6 +198,7 @@ export const Admin: React.FC<AdminProps> = ({
       }
   };
 
+  // --- CRUD LOGIC (Products) ---
   const handleAddProduct = async (e: React.FormEvent) => {
       e.preventDefault();
       if (!newProduct.title || !newProduct.price) return;
@@ -244,6 +249,58 @@ export const Admin: React.FC<AdminProps> = ({
               setSaveStatus('error');
           } else {
               setProducts(products.filter(p => p.id !== id));
+              setSaveStatus('saved');
+              setTimeout(() => setSaveStatus('idle'), 2000);
+          }
+      }
+  };
+
+  // --- CRUD LOGIC (Team Members) ---
+  const handleAddTeamMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTeamMember.name || !newTeamMember.role || !newTeamMember.imageUrl) return;
+    setSaveStatus('saving');
+    const memberData = {
+        name: newTeamMember.name!,
+        role: newTeamMember.role!,
+        image_url: newTeamMember.imageUrl!, // Map to DB column name
+        bio: newTeamMember.bio || '',
+    };
+
+    if (editingTeamMemberId) {
+        const { error } = await supabase.from('team_members').update(memberData).eq('id', editingTeamMemberId);
+        if (error) {
+            console.error('Error updating team member:', error);
+            setSaveStatus('error');
+        } else {
+            setTeam(team.map(m => m.id === editingTeamMemberId ? { ...m, ...memberData, id: editingTeamMemberId, imageUrl: memberData.image_url } as TeamMember : m));
+            setEditingTeamMemberId(null);
+            setSaveStatus('saved');
+            setTimeout(() => setSaveStatus('idle'), 2000);
+        }
+    } else {
+        const { data, error } = await supabase.from('team_members').insert({ ...memberData, created_at: new Date().toISOString() }).select();
+        if (error) {
+            console.error('Error adding team member:', error);
+            setSaveStatus('error');
+        } else if (data) {
+            setTeam([{ id: data[0].id, ...memberData, imageUrl: memberData.image_url } as TeamMember, ...team]);
+            setSaveStatus('saved');
+            setTimeout(() => setSaveStatus('idle'), 2000);
+        }
+    }
+    setNewTeamMember({});
+  };
+
+  const handleDeleteTeamMember = async (id: string) => {
+      if(window.confirm('¿Borrar miembro del equipo?')) {
+          setSaveStatus('saving');
+          const { error } = await supabase.from('team_members').delete().eq('id', id);
+          if (error) {
+              console.error('Error deleting team member:', error);
+              setSaveStatus('error');
+          } else {
+              setTeam(team.filter(m => m.id !== id));
               setSaveStatus('saved');
               setTimeout(() => setSaveStatus('idle'), 2000);
           }
@@ -427,6 +484,7 @@ export const Admin: React.FC<AdminProps> = ({
                         <button onClick={() => setContentSection('general')} className={`px-4 py-1 rounded-full text-xs font-bold uppercase ${contentSection === 'general' ? 'bg-white text-black' : 'text-gray-500'}`}>SEO General</button>
                         <button onClick={() => setContentSection('home')} className={`px-4 py-1 rounded-full text-xs font-bold uppercase ${contentSection === 'home' ? 'bg-white text-black' : 'text-gray-500'}`}>Home</button>
                         <button onClick={() => setContentSection('about')} className={`px-4 py-1 rounded-full text-xs font-bold uppercase ${contentSection === 'about' ? 'bg-white text-black' : 'text-gray-500'}`}>Nosotros</button>
+                        <button onClick={() => setContentSection('team')} className={`px-4 py-1 rounded-full text-xs font-bold uppercase ${contentSection === 'team' ? 'bg-white text-black' : 'text-gray-500'}`}>Equipo</button> {/* New button */}
                         <button onClick={() => setContentSection('portfolio')} className={`px-4 py-1 rounded-full text-xs font-bold uppercase ${contentSection === 'portfolio' ? 'bg-white text-black' : 'text-gray-500'}`}>Portfolio (Lista)</button>
                     </div>
 
@@ -486,6 +544,49 @@ export const Admin: React.FC<AdminProps> = ({
                             <div>
                                 <label className="block text-xs text-gray-500 mb-1">Texto Visión</label>
                                 <textarea rows={3} className="w-full bg-zinc-900 border border-white/10 p-3 rounded text-white" value={siteConfig.about.visionText} onChange={(e) => updateConfig('about', 'visionText', e.target.value)} />
+                            </div>
+                        </div>
+                    )}
+
+                    {contentSection === 'team' && ( // New Team Management Section
+                        <div className="space-y-6">
+                            {/* Team Member Form */}
+                            <div className="bg-zinc-900 p-6 rounded-xl border border-white/5">
+                                <h3 className="font-bold mb-4 flex items-center gap-2">
+                                    <Users size={20} className="text-mira-red" /> {editingTeamMemberId ? 'Editar Miembro' : 'Nuevo Miembro del Equipo'}
+                                </h3>
+                                <form onSubmit={handleAddTeamMember} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <input placeholder="Nombre" required value={newTeamMember.name || ''} onChange={e => setNewTeamMember({...newTeamMember, name: e.target.value})} className="bg-black border border-white/10 p-2 rounded text-white"/>
+                                    <input placeholder="Rol (Ej: Director, Diseñador)" required value={newTeamMember.role || ''} onChange={e => setNewTeamMember({...newTeamMember, role: e.target.value})} className="bg-black border border-white/10 p-2 rounded text-white"/>
+                                    <div className="flex gap-2 md:col-span-2">
+                                        <input placeholder="Imagen URL" required value={newTeamMember.imageUrl || ''} onChange={e => setNewTeamMember({...newTeamMember, imageUrl: e.target.value})} className="bg-black border border-white/10 p-2 rounded text-white flex-1"/>
+                                        <label className="bg-zinc-800 p-2 rounded cursor-pointer border border-white/10 flex items-center justify-center">
+                                            {isUploading ? <Loader2 size={20} className="animate-spin text-white/50" /> : <Upload size={20}/>} 
+                                            <input type="file" className="hidden" onChange={(e) => e.target.files?.[0] && handleImageUpload(e.target.files[0], url => setNewTeamMember({...newTeamMember, imageUrl: url}))} />
+                                        </label>
+                                    </div>
+                                    <textarea placeholder="Biografía (Opcional)" className="md:col-span-2 bg-black border border-white/10 p-2 rounded text-white" rows={2} value={newTeamMember.bio || ''} onChange={e => setNewTeamMember({...newTeamMember, bio: e.target.value})} />
+                                    <button type="submit" className="md:col-span-2 bg-mira-red py-2 rounded font-bold text-white hover:bg-red-600 transition-colors">Guardar Miembro</button>
+                                </form>
+                            </div>
+                            
+                            {/* Team Member List */}
+                            <div className="grid grid-cols-1 gap-2">
+                                {team.map(member => (
+                                    <div key={member.id} className="flex justify-between items-center bg-zinc-900 p-3 rounded border border-white/5">
+                                        <div className="flex items-center gap-3">
+                                            <img src={member.imageUrl} className="w-10 h-10 object-cover rounded" />
+                                            <div>
+                                                <span className="font-bold text-sm">{member.name}</span>
+                                                <p className="text-xs text-gray-500">{member.role}</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <button onClick={() => { setEditingTeamMemberId(member.id); setNewTeamMember(member); }} className="text-blue-400"><Edit size={16}/></button>
+                                            <button onClick={() => handleDeleteTeamMember(member.id)} className="text-red-500"><Trash2 size={16}/></button>
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     )}

@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { SiteConfig, TeamMember } from '../types';
 
@@ -58,7 +57,7 @@ export const About: React.FC<AboutProps> = ({ config, team }) => {
       <div className="bg-zinc-950 py-32 border-t border-white/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="font-display font-black text-5xl md:text-7xl text-white/10 uppercase text-center mb-16">Equipo</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+          <div className={`grid gap-8 mx-auto ${team.length === 2 ? 'grid-cols-1 md:grid-cols-2 max-w-2xl' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 max-w-6xl'}`}>
             {team.map((member) => (
               <div key={member.id} className="group relative bg-black border border-white/5 hover:border-mira-red/50 transition-all duration-500 overflow-hidden">
                 <div className="aspect-[4/5] relative overflow-hidden">
