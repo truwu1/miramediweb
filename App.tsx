@@ -72,31 +72,36 @@ const App: React.FC = () => {
       setSession(session);
     });
 
-    // 2. Data Fetching from Supabase
+// 2. Data Fetching from Supabase (VERSIÓN SOLO LECTURA - SIN SEEDING)
     const fetchData = async () => {
       setIsLoadingInitialData(true);
+      console.log("--> INICIANDO CARGA SEGURA (SOLO LECTURA)");
+
       try {
-        // Fetch Site Config
-        let currentSiteConfig: SiteConfig = INITIAL_SITE_CONFIG;
-        const { data: configData, error: configError } = await supabase.from('site_config').select('*').single();
-
+        // --- SITE CONFIG ---
+        // Intentamos leer. Si falla, usamos el valor por defecto y YA ESTÁ. No intentamos crear nada.
+        const { data: configData, error: configError } = await supabase.from('site_config').select('*').limit(1).maybeSingle();
+        
         if (configError) {
-          if (configError.code !== 'PGRST116') { // PGRST116 means no rows found, which is expected on first run
-            console.warn('Error fetching site config (using defaults):', configError.message);
-          }
-
+           console.error("Error leyendo config (Usando default):", configError.message);
+           setSiteConfig(INITIAL_SITE_CONFIG);
         } else if (configData) {
-          currentSiteConfig = { ...INITIAL_SITE_CONFIG, ...configData.config_data };
+           // Fusionamos la data real con la default para evitar campos nulos
+           setSiteConfig({ ...INITIAL_SITE_CONFIG, ...configData.config_data });
+        } else {
+           console.warn("No hay configuración en DB. Usando Default.");
+           setSiteConfig(INITIAL_SITE_CONFIG);
         }
-        setSiteConfig(currentSiteConfig);
 
-        // Fetch Projects
+        // --- PROJECTS ---
         const { data: projectData, error: projectError } = await supabase.from('projects').select('*').order('created_at', { ascending: false });
+        
         if (projectError) {
-          console.warn('Error fetching projects (using defaults):', projectError.message);
+          console.error("Error leyendo projects:", projectError.message);
           setProjects(INITIAL_PROJECTS);
-        } else if (projectData && projectData.length > 0) {
-          const mappedProjects: Project[] = projectData.map((p: any) => ({
+        } else if (projectData) {
+          // Mapeo simple
+           const mappedProjects: Project[] = projectData.map((p: any) => ({
             id: p.id,
             title: p.title,
             category: p.category,
@@ -108,17 +113,12 @@ const App: React.FC = () => {
             year: p.year
           }));
           setProjects(mappedProjects);
-        } else {
-          setProjects(INITIAL_PROJECTS); // Fallback if empty DB
         }
 
-        // Fetch Products
-        const { data: productData, error: productError } = await supabase.from('products').select('*').order('created_at', { ascending: false });
-        if (productError) {
-          console.warn('Error fetching products (using defaults):', productError.message);
-          setProducts(INITIAL_SHOP_ITEMS);
-        } else if (productData && productData.length > 0) {
-          const mappedProducts: ShopItem[] = productData.map((p: any) => ({
+        // --- PRODUCTS ---
+        const { data: productData, error: productError } = await supabase.from('shop_items').select('*'); // Cambiado a shop_items por seguridad
+        if (!productError && productData) {
+             const mappedProducts: ShopItem[] = productData.map((p: any) => ({
             id: p.id,
             title: p.title,
             price: p.price,
@@ -130,16 +130,13 @@ const App: React.FC = () => {
           }));
           setProducts(mappedProducts);
         } else {
-          setProducts(INITIAL_SHOP_ITEMS);
+            setProducts(INITIAL_SHOP_ITEMS);
         }
 
-        // Fetch Team Members
-        const { data: teamData, error: teamError } = await supabase.from('team_members').select('*').order('created_at', { ascending: true });
-        if (teamError) {
-          console.warn('Error fetching team members (using defaults):', teamError.message);
-          setTeam(INITIAL_TEAM);
-        } else if (teamData && teamData.length > 0) {
-          const mappedTeam: TeamMember[] = teamData.map((m: any) => ({
+        // --- TEAM ---
+        const { data: teamData, error: teamError } = await supabase.from('team_members').select('*');
+        if (!teamError && teamData) {
+             const mappedTeam: TeamMember[] = teamData.map((m: any) => ({
             id: m.id,
             name: m.name,
             role: m.role,
@@ -148,15 +145,14 @@ const App: React.FC = () => {
           }));
           setTeam(mappedTeam);
         } else {
-          setTeam(INITIAL_TEAM);
+            setTeam(INITIAL_TEAM);
         }
 
-        // Fetch Leads (only if admin)
+        // --- LEADS (Solo si hay sesión, para evitar errores 401 innecesarios) ---
         if (session) {
-          const { data: leadsData, error: leadsError } = await supabase.from('leads').select('*').order('created_at', { ascending: false });
-          if (leadsError) console.warn('Error fetching leads:', leadsError.message);
+          const { data: leadsData } = await supabase.from('leads').select('*').limit(50);
           if (leadsData) {
-            const adaptedLeads = leadsData.map((l: any) => ({
+             const adaptedLeads = leadsData.map((l: any) => ({
               id: l.id,
               date: new Date(l.created_at).toLocaleString(),
               answers: l.data
@@ -166,9 +162,8 @@ const App: React.FC = () => {
         }
 
       } catch (error) {
-        console.error('Critical error during initial data fetch:', error);
-        // Ensure app handles catastrophic failure by using defaults (already set via initial state or fallbacks above)
-        setSiteConfig(INITIAL_SITE_CONFIG); // Last resort fallback
+        console.error('Critical error:', error);
+        setSiteConfig(INITIAL_SITE_CONFIG);
       } finally {
         setIsLoadingInitialData(false);
       }
