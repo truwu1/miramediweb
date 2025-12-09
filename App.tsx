@@ -58,6 +58,9 @@ const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
+   // ESTO ES PARA VERIFICAR QUE SE SUBIÓ EL CAMBIO
+    console.log("!!! VERSIÓN NUEVA CARGADA - SIN SEEDING !!!"); 
+
     // 1. Auth Listener
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
@@ -81,15 +84,7 @@ const App: React.FC = () => {
           if (configError.code !== 'PGRST116') { // PGRST116 means no rows found, which is expected on first run
             console.warn('Error fetching site config (using defaults):', configError.message);
           }
-          // Try inserting initial config if missing
-         /* if (configError.code === 'PGRST116') {
-            const { data: newConfigData, error: insertConfigError } = await supabase.from('site_config').insert({
-              id: 'site_settings',
-              config_data: INITIAL_SITE_CONFIG
-            }).select().single();
-            if (insertConfigError) console.error('Error seeding site config:', insertConfigError.message);
-            else if (newConfigData) currentSiteConfig = { ...INITIAL_SITE_CONFIG, ...newConfigData.config_data };
-          }*/
+
         } else if (configData) {
           currentSiteConfig = { ...INITIAL_SITE_CONFIG, ...configData.config_data };
         }
