@@ -82,14 +82,14 @@ const App: React.FC = () => {
             console.warn('Error fetching site config (using defaults):', configError.message);
           }
           // Try inserting initial config if missing
-          if (configError.code === 'PGRST116') {
+         /* if (configError.code === 'PGRST116') {
             const { data: newConfigData, error: insertConfigError } = await supabase.from('site_config').insert({
               id: 'site_settings',
               config_data: INITIAL_SITE_CONFIG
             }).select().single();
             if (insertConfigError) console.error('Error seeding site config:', insertConfigError.message);
             else if (newConfigData) currentSiteConfig = { ...INITIAL_SITE_CONFIG, ...newConfigData.config_data };
-          }
+          }*/
         } else if (configData) {
           currentSiteConfig = { ...INITIAL_SITE_CONFIG, ...configData.config_data };
         }
